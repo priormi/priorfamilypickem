@@ -43,7 +43,7 @@ export function HomePage() {
   const myPickProgress = dashboard.currentWeek.pickProgress.find((participant) => participant.id === dashboard.player.id);
   const pickButtonText = myPickProgress && myPickProgress.expectedPicks > 0 && myPickProgress.submittedPicks >= myPickProgress.expectedPicks ? "Change Picks" : "Make Picks";
   const lastCompletedWeek = [...dashboard.weeklyResults].reverse().find((week) => week.complete);
-  const homepageWeeks = dashboard.weeklyResults.filter((week) => showWeekOnHomepage(week, now));
+  const homepageWeeks = dashboard.weeklyResults.filter((week) => week.id === dashboard.currentWeek.id && showWeekOnHomepage(week, now));
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
