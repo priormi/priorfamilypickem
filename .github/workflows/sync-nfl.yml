@@ -1,6 +1,10 @@
 name: Sync NFL
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/sync-nfl.yml"
   workflow_dispatch:
     inputs:
       week:
@@ -8,8 +12,8 @@ on:
         required: false
         type: string
   schedule:
-    - cron: "*/15 * * * 0,1,4"
-    - cron: "0 */6 * * 3,5,6"
+    - cron: "7,22,37,52 * * * 0,1,4"
+    - cron: "7 */6 * * 2,3,5,6"
 
 jobs:
   sync:
