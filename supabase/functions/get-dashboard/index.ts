@@ -46,7 +46,12 @@ async function autoPickStartedGames(supabase: any, seasonId: string, leagueId: s
     }
   }
   if (!rows.length) return { inserted: 0 };
-  const { error: insertError } = await supabase.from("picks").insert(rows);
+  // Another dashboard request or player submission may have saved these picks
+  // since the lookup. Keep the existing picks and insert only missing ones.
+  const { error: insertError } = await supabase.from("picks").upsert(rows, {
+    onConflict: "player_id,game_id",
+    ignoreDuplicates: true
+  });
   if (insertError) return { error: insertError };
   return { inserted: rows.length };
 }
