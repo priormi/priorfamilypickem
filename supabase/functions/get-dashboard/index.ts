@@ -1,5 +1,6 @@
 import { apiError, jsonResponse, optionsResponse } from "../_shared/errors.ts";
 import { requireSession } from "../_shared/supabase.ts";
+import { readAllRows } from "../_shared/pagination.ts";
 
 async function getActiveSeason(supabase: any, leagueId: string) {
   return await supabase.from("seasons").select("id, year, name, status, current_week_id").eq("league_id", leagueId).eq("status", "ACTIVE").single();
@@ -34,7 +35,7 @@ async function autoPickStartedGames(supabase: any, seasonId: string, leagueId: s
 
   const gameIds = (games ?? []).map((game: any) => game.id);
   const playerIds = (players ?? []).map((player: any) => player.id);
-  const { data: existing, error: existingError } = await supabase.from("picks").select("player_id, game_id").in("game_id", gameIds).in("player_id", playerIds);
+  const { data: existing, error: existingError } = await readAllRows(() => supabase.from("picks").select("player_id, game_id").in("game_id", gameIds).in("player_id", playerIds).order("id"));
   if (existingError) return { error: existingError };
   const existingKeys = new Set((existing ?? []).map((pick: any) => `${pick.player_id}:${pick.game_id}`));
   const rows = [];
@@ -84,10 +85,12 @@ Deno.serve(async (request) => {
     .neq("week.week_code", "WEEK_4")
     .order("kickoff_at", { ascending: true });
   if (gamesError) return apiError("GAMES_LOOKUP_FAILED", gamesError.message, 500);
-  const { data: picks, error: picksError } = await supabase
+  const { data: picks, error: picksError } = await readAllRows(() => supabase
     .from("picks")
     .select("id, player_id, game_id, team_id, source, submitted_at, team:teams(id, abbreviation, city, name)")
-    .in("player_id", (players ?? []).map((p: any) => p.id));
+    .in("player_id", (players ?? []).map((p: any) => p.id))
+    .in("game_id", (games ?? []).map((game: any) => game.id))
+    .order("id"));
   if (picksError) return apiError("PICKS_LOOKUP_FAILED", picksError.message, 500);
 
   const currentWeekGames = week ? (games ?? []).filter((game: any) => game.week_id === week.id) : [];
