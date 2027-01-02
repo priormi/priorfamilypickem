@@ -24,7 +24,25 @@ jobs:
         with:
           version: latest
       - name: Deploy Edge Functions
-        run: supabase functions deploy --project-ref "$PROJECT_REF" --yes
+        shell: bash
+        run: |
+          supabase functions deploy --project-ref "$PROJECT_REF" --yes 2>&1 | tee "$RUNNER_TEMP/supabase-deploy.log"
+      - name: Report deployment error
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          log = Path(os.environ["RUNNER_TEMP"]) / "supabase-deploy.log"
+          if log.exists():
+              message = "\n".join(log.read_text().splitlines()[-20:])
+              for name in ("SUPABASE_ACCESS_TOKEN", "PROJECT_REF"):
+                  value = os.environ.get(name)
+                  if value:
+                      message = message.replace(value, "[redacted]")
+              message = message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+              print(f"::error title=Supabase deployment failed::{message}")
+          PY
       - name: Sync current NFL week
         env:
           SUPABASE_FUNCTION_URL: ${{ secrets.SUPABASE_FUNCTION_URL }}
